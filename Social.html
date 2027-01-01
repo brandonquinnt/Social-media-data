@@ -92,11 +92,11 @@ td input:focus{outline:1px solid var(--red);border-color:var(--red)}
 
 <section class="growth-panel">
 <h2>2025 vs. 2026 Year-Over-Year Growth</h2>
-<p class="growth-subtitle">December 31 follower comparison · December monthly views</p>
+<p class="growth-subtitle">December 31 follower comparison · Full-year views totals</p>
 <div class="underline"></div>
 <div id="yearGrowth" class="growth-grid"></div>
 <div id="growthTotals" class="growth-total"></div>
-<p class="note">Growth is calculated from the December 2025 and December 2026 entries in the Monthly Data Editor. December 2026 results will appear once those figures are entered.</p>
+<p class="note">Follower growth uses the December 2025 and December 2026 entries. Views are the sum of all monthly views entered for each calendar year. The 2026 totals update as you enter the remaining monthly data.</p>
 </section>
 
 <div class="controls">
@@ -268,6 +268,8 @@ document.getElementById('totals').innerHTML = `
 }
 
 function renderYearGrowth(){
+const year25 = data.filter(d=>d.y===2025);
+const year26 = data.filter(d=>d.y===2026);
 const dec25 = data.find(d=>d.m==="Dec '25");
 const dec26 = data.find(d=>d.m==="Dec '26");
 const platforms = [
@@ -275,8 +277,9 @@ const platforms = [
 {name:"Facebook",f:"fb",v:"fv",color:colors.fb},
 {name:"TikTok",f:"tt",v:"tv",color:colors.tt}
 ];
+const annualViews = (yearRows,key)=>yearRows.reduce((sum,d)=>sum+(Number(d[key])||0),0);
 function growth(oldValue,newValue){
-if(oldValue==null || newValue==null) return {text:"Awaiting December 2026 data",missing:true};
+if(oldValue==null || newValue==null) return {text:"Awaiting data",missing:true};
 const difference = newValue-oldValue;
 const percent = oldValue===0 ? null : difference/oldValue*100;
 const sign = difference>0?"+":"";
@@ -293,25 +296,24 @@ document.getElementById("yearGrowth").innerHTML = platforms.map(p=>`
 <h3>${p.name}</h3>
 ${comparison("Followers · Dec 31",dec25[p.f],dec26[p.f])}
 <div class="growth-divider"></div>
-${comparison("Monthly Views · December",dec25[p.v],dec26[p.v])}
+${comparison("Full-Year Views · 2025 → 2026",annualViews(year25,p.v),annualViews(year26,p.v))}
 </div>`).join("");
 
 const oldFollowers = platforms.reduce((s,p)=>s+(Number(dec25[p.f])||0),0);
 const newFollowers = platforms.every(p=>dec26[p.f]!=null)
 ? platforms.reduce((s,p)=>s+Number(dec26[p.f]),0) : null;
-const oldViews = platforms.reduce((s,p)=>s+(Number(dec25[p.v])||0),0);
-const newViews = platforms.every(p=>dec26[p.v]!=null)
-? platforms.reduce((s,p)=>s+Number(dec26[p.v]),0) : null;
+const oldViews = platforms.reduce((s,p)=>s+annualViews(year25,p.v),0);
+const newViews = platforms.reduce((s,p)=>s+annualViews(year26,p.v),0);
 document.getElementById("growthTotals").innerHTML = `
 <div class="growth-label">COMBINED FOLLOWERS</div>
 <strong>${full(oldFollowers)} → ${full(newFollowers)}</strong>
 <div class="growth-change">${growth(oldFollowers,newFollowers).text}</div>
 <div class="growth-divider"></div>
-<div class="growth-label">COMBINED DECEMBER VIEWS</div>
+<div class="growth-label">COMBINED FULL-YEAR VIEWS · 2025 → 2026</div>
 <strong>${full(oldViews)} → ${full(newViews)}</strong>
-<div class="growth-change">${growth(oldViews,newViews).text}</div>`;
+<div class="growth-change ${growth(oldViews,newViews).negative?'negative':''}">${growth(oldViews,newViews).text}</div>
+<p class="growth-missing">2026 view totals include the monthly figures currently entered in the editor. Add November and December when available to complete the 2026 annual comparison.</p>`;
 }
-
 function renderEditor(){
 document.getElementById('dataRows').innerHTML = data.map((d,i)=>`
 <tr><td>${d.m}</td>
