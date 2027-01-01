@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -46,15 +45,22 @@ td input{width:100%;min-width:75px;background:#0c0c0c;border:1px solid #383838;b
 td input:focus{outline:1px solid var(--red);border-color:var(--red)}
 .section-title{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .small-btn{font-size:12px;padding:9px 12px;border-radius:10px}
-@media(max-width:600px){
-body{padding:17px 12px 35px}
-.panel{padding:17px;border-radius:20px}
-.chart-wrap{height:270px}
-.metric{padding:14px}
-.nav button{flex:1}
-.nav{gap:8px}
-.years button{padding:11px 8px;font-size:13px}
-}
+.growth-panel{margin-top:24px;padding:20px;background:#151515;border:1px solid #333;border-radius:20px}
+.growth-panel h2{margin:0 0 8px;font-size:23px}
+.growth-subtitle{color:#888;font-size:13px;margin:5px 0}
+.growth-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.growth-card{background:#202020;border-radius:16px;padding:16px;border-top:4px solid var(--red);min-width:0}
+.growth-card h3{margin:0 0 16px;font-size:17px}
+.growth-label{color:#999;font-size:12px;margin-bottom:5px}
+.growth-value{font-size:17px;font-weight:800;overflow-wrap:anywhere;margin-bottom:5px}
+.growth-change{color:#62d68b;font-size:13px;font-weight:700;margin-bottom:12px;overflow-wrap:anywhere}
+.growth-change.negative{color:#ff777b}
+.growth-divider{border-top:1px solid #383838;margin:14px 0}
+.growth-missing{color:#aaa;font-size:12px;line-height:1.5}
+.growth-total{margin-top:14px;padding:15px;background:#191919;border-radius:14px}
+.growth-total strong{font-size:20px}
+@media(max-width:700px){.growth-grid{grid-template-columns:1fr}}
+@media(max-width:600px){body{padding:17px 12px 35px}.panel{padding:17px;border-radius:20px}.chart-wrap{height:270px}.metric{padding:14px}.nav button{flex:1}.nav{gap:8px}.years button{padding:11px 8px;font-size:13px}}
 </style>
 </head>
 <body>
@@ -83,6 +89,16 @@ body{padding:17px 12px 35px}
 <div class="underline"></div>
 <div class="metrics" id="metrics"></div>
 <div class="chart-wrap"><canvas id="performanceChart"></canvas></div>
+
+<section class="growth-panel">
+<h2>2025 vs. 2026 Year-Over-Year Growth</h2>
+<p class="growth-subtitle">December 31 follower comparison · December monthly views</p>
+<div class="underline"></div>
+<div id="yearGrowth" class="growth-grid"></div>
+<div id="growthTotals" class="growth-total"></div>
+<p class="note">Growth is calculated from the December 2025 and December 2026 entries in the Monthly Data Editor. December 2026 results will appear once those figures are entered.</p>
+</section>
+
 <div class="controls">
 <label><span>SELECT MONTH</span><strong id="selectedMonth">Oct '26</strong></label>
 <input id="monthSlider" type="range" min="0" max="11" value="9" step="1">
@@ -107,11 +123,7 @@ body{padding:17px 12px 35px}
 <p class="note">Enter whole numbers. Your edits are saved in this browser automatically. September follower counts are blank. November and December 2026 are ready for updates.</p>
 <div class="table-wrap">
 <table>
-<thead>
-<tr>
-<th>Month</th><th>IG Views</th><th>FB Views</th><th>TT Views</th><th>IG Followers</th><th>FB Followers</th><th>TT Followers</th>
-</tr>
-</thead>
+<thead><tr><th>Month</th><th>IG Views</th><th>FB Views</th><th>TT Views</th><th>IG Followers</th><th>FB Followers</th><th>TT Followers</th></tr></thead>
 <tbody id="dataRows"></tbody>
 </table>
 </div>
@@ -147,7 +159,6 @@ const originalData = [
 ];
 
 let data;
-
 try {
 const saved = JSON.parse(localStorage.getItem('kmSocialData'));
 data = Array.isArray(saved)
@@ -157,19 +168,9 @@ data = Array.isArray(saved)
 data = originalData.map(d=>({...d}));
 }
 
-const colors = {
-ig:'#E1306C',
-fb:'#1877F2',
-tt:'#F5F5F5'
-};
-
-const keys = {
-followers:['ig','fb','tt'],
-views:['iv','fv','tv']
-};
-
+const colors = {ig:'#E1306C',fb:'#1877F2',tt:'#F5F5F5'};
+const keys = {followers:['ig','fb','tt'],views:['iv','fv','tv']};
 const names = ['Instagram','Facebook','TikTok'];
-
 let metric = 'followers';
 let year = '2026';
 let selectedIndex = 21;
@@ -181,20 +182,13 @@ if(n >= 1000000) return (n/1000000).toFixed(1).replace(/\.0$/,'')+'M';
 if(n >= 1000) return (n/1000).toFixed(n >= 100000 ? 0 : 1).replace(/\.0$/,'')+'K';
 return String(n);
 };
-
 const full = n => n == null ? '—' : Number(n).toLocaleString('en-US');
 
 function months(){
 return data.map((d,i)=>({...d,i})).filter(d=>year==='all'||String(d.y)===year);
 }
-
-function current(){
-return data[selectedIndex] || data[0];
-}
-
-function saveData(){
-localStorage.setItem('kmSocialData',JSON.stringify(data));
-}
+function current(){return data[selectedIndex] || data[0];}
+function saveData(){localStorage.setItem('kmSocialData',JSON.stringify(data));}
 
 function setMetric(v){
 metric = v;
@@ -202,12 +196,9 @@ document.getElementById('followersTab').classList.toggle('active',v==='followers
 document.getElementById('viewsTab').classList.toggle('active',v==='views');
 render();
 }
-
 function setYear(v){
 year = v;
-document.querySelectorAll('.year-btn').forEach(b=>{
-b.classList.toggle('active',b.dataset.year===v);
-});
+document.querySelectorAll('.year-btn').forEach(b=>b.classList.toggle('active',b.dataset.year===v));
 const list = months();
 const latest = [...list].reverse().find(d=>keys[metric].some(key=>d[key]!=null));
 selectedIndex = latest ? latest.i : list[list.length-1].i;
@@ -216,172 +207,123 @@ render();
 
 function render(){
 const list = months();
-
-if(!list.some(d=>d.i===selectedIndex)){
-selectedIndex = list[list.length-1].i;
-}
-
+if(!list.some(d=>d.i===selectedIndex)) selectedIndex = list[list.length-1].i;
 const d = current();
-
 document.getElementById('monthTitle').textContent = d.m;
 document.getElementById('selectedMonth').textContent = d.m;
-
 const slider = document.getElementById('monthSlider');
 slider.min = 0;
 slider.max = list.length-1;
 slider.value = list.findIndex(x=>x.i===selectedIndex);
-
 document.getElementById('rangeStart').textContent = list[0].m;
 document.getElementById('rangeEnd').textContent = list[list.length-1].m;
 
 const k = keys[metric];
 const vals = [d[k[0]],d[k[1]],d[k[2]]];
-
-const total = vals.every(v=>v==null)
-? null
-: vals.reduce((a,v)=>a+(Number(v)||0),0);
-
+const total = vals.every(v=>v==null) ? null : vals.reduce((a,v)=>a+(Number(v)||0),0);
 document.getElementById('metrics').innerHTML =
 vals.map((v,i)=>`
 <div class="metric" style="border-left-color:${Object.values(colors)[i]}">
 <div class="label">${names[i]}</div>
 <div class="value">${v==null?'—':short(v)}</div>
 <div class="hint">${metric==='views'?'Monthly views':'Followers'}</div>
-</div>
-`).join('')+
-`
-<div class="metric">
-<div class="label">Total ${metric==='views'?'Views':'Followers'}</div>
-<div class="value">${total==null?'—':short(total)}</div>
-<div class="hint">Across all platforms</div>
-</div>
-`;
+</div>`).join('')+
+`<div class="metric"><div class="label">Total ${metric==='views'?'Views':'Followers'}</div><div class="value">${total==null?'—':short(total)}</div><div class="hint">Across all platforms</div></div>`;
 
 drawChart(list);
 drawTotals(list);
+renderYearGrowth();
 }
 
 function drawChart(list){
 const k = keys[metric];
 const ctx = document.getElementById('performanceChart').getContext('2d');
-
 if(chart) chart.destroy();
-
 chart = new Chart(ctx,{
 type:'line',
-data:{
-labels:list.map(d=>d.m),
-datasets:[
-{
-label:'Instagram',
-data:list.map(d=>d[k[0]]),
-borderColor:colors.ig,
-backgroundColor:colors.ig,
-tension:0.32,
-spanGaps:false,
-pointRadius:list.map(d=>d.i===selectedIndex?5:2),
-borderWidth:2.5
-},
-{
-label:'Facebook',
-data:list.map(d=>d[k[1]]),
-borderColor:colors.fb,
-backgroundColor:colors.fb,
-tension:0.32,
-spanGaps:false,
-pointRadius:list.map(d=>d.i===selectedIndex?5:2),
-borderWidth:2.5
-},
-{
-label:'TikTok',
-data:list.map(d=>d[k[2]]),
-borderColor:colors.tt,
-backgroundColor:colors.tt,
-tension:0.32,
-spanGaps:false,
-pointRadius:list.map(d=>d.i===selectedIndex?5:2),
-borderWidth:2.5
-}
-]
-},
+data:{labels:list.map(d=>d.m),datasets:[
+{label:'Instagram',data:list.map(d=>d[k[0]]),borderColor:colors.ig,backgroundColor:colors.ig,tension:0.32,spanGaps:false,pointRadius:list.map(d=>d.i===selectedIndex?5:2),borderWidth:2.5},
+{label:'Facebook',data:list.map(d=>d[k[1]]),borderColor:colors.fb,backgroundColor:colors.fb,tension:0.32,spanGaps:false,pointRadius:list.map(d=>d.i===selectedIndex?5:2),borderWidth:2.5},
+{label:'TikTok',data:list.map(d=>d[k[2]]),borderColor:colors.tt,backgroundColor:colors.tt,tension:0.32,spanGaps:false,pointRadius:list.map(d=>d.i===selectedIndex?5:2),borderWidth:2.5}
+]},
 options:{
-responsive:true,
-maintainAspectRatio:false,
-interaction:{mode:'index',intersect:false},
-plugins:{
-legend:{labels:{color:'#bbb',usePointStyle:true,boxWidth:8,padding:18}},
-tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${full(c.raw)}`}}
-},
-scales:{
-x:{ticks:{color:'#888',maxRotation:0,autoSkip:true,maxTicksLimit:12},grid:{display:false}},
-y:{beginAtZero:true,ticks:{color:'#888',callback:v=>short(v)},grid:{color:'#242424'}}
-},
-onClick:(e,els)=>{
-if(els.length){
-selectedIndex = list[els[0].index].i;
-render();
-}
-}
+responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+plugins:{legend:{labels:{color:'#bbb',usePointStyle:true,boxWidth:8,padding:18}},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${full(c.raw)}`}}},
+scales:{x:{ticks:{color:'#888',maxRotation:0,autoSkip:true,maxTicksLimit:12},grid:{display:false}},y:{beginAtZero:true,ticks:{color:'#888',callback:v=>short(v)},grid:{color:'#242424'}}},
+onClick:(e,els)=>{if(els.length){selectedIndex=list[els[0].index].i;render();}}
 }
 });
 }
 
 function drawTotals(list){
 const viewSum = k=>list.reduce((s,d)=>s+(Number(d[k])||0),0);
-
-const latest = k=>{
-for(let i=list.length-1;i>=0;i--){
-if(list[i][k]!=null) return list[i][k];
-}
-return null;
-};
-
+const latest = k=>{for(let i=list.length-1;i>=0;i--)if(list[i][k]!=null)return list[i][k];return null;};
 const totalViews = viewSum('iv')+viewSum('fv')+viewSum('tv');
 const totalFollowers = (Number(latest('ig'))||0)+(Number(latest('fb'))||0)+(Number(latest('tt'))||0);
-
 document.getElementById('totals').innerHTML = `
-<div class="metric">
-<div class="label">Total Views · selected period</div>
-<div class="value">${short(totalViews)}</div>
-</div>
-<div class="metric">
-<div class="label">Latest Combined Followers</div>
-<div class="value">${short(totalFollowers)}</div>
-</div>
-<div class="metric">
-<div class="label">Instagram Views</div>
-<div class="value">${short(viewSum('iv'))}</div>
-</div>
-<div class="metric">
-<div class="label">Facebook Views</div>
-<div class="value">${short(viewSum('fv'))}</div>
-</div>
-`;
+<div class="metric"><div class="label">Total Views · selected period</div><div class="value">${short(totalViews)}</div></div>
+<div class="metric"><div class="label">Latest Combined Followers</div><div class="value">${short(totalFollowers)}</div></div>
+<div class="metric"><div class="label">Instagram Views</div><div class="value">${short(viewSum('iv'))}</div></div>
+<div class="metric"><div class="label">Facebook Views</div><div class="value">${short(viewSum('fv'))}</div></div>`;
+}
+
+function renderYearGrowth(){
+const dec25 = data.find(d=>d.m==="Dec '25");
+const dec26 = data.find(d=>d.m==="Dec '26");
+const platforms = [
+{name:"Instagram",f:"ig",v:"iv",color:colors.ig},
+{name:"Facebook",f:"fb",v:"fv",color:colors.fb},
+{name:"TikTok",f:"tt",v:"tv",color:colors.tt}
+];
+function growth(oldValue,newValue){
+if(oldValue==null || newValue==null) return {text:"Awaiting December 2026 data",missing:true};
+const difference = newValue-oldValue;
+const percent = oldValue===0 ? null : difference/oldValue*100;
+const sign = difference>0?"+":"";
+return {text:`${sign}${full(difference)} (${percent===null?"N/A":sign+percent.toFixed(1)+"%"})`,negative:difference<0};
+}
+function comparison(label,oldValue,newValue){
+const result = growth(oldValue,newValue);
+return `<div class="growth-label">${label}</div>
+<div class="growth-value">${full(oldValue)} → ${full(newValue)}</div>
+<div class="growth-change ${result.negative?'negative':''}">${result.text}</div>`;
+}
+document.getElementById("yearGrowth").innerHTML = platforms.map(p=>`
+<div class="growth-card" style="border-top-color:${p.color}">
+<h3>${p.name}</h3>
+${comparison("Followers · Dec 31",dec25[p.f],dec26[p.f])}
+<div class="growth-divider"></div>
+${comparison("Monthly Views · December",dec25[p.v],dec26[p.v])}
+</div>`).join("");
+
+const oldFollowers = platforms.reduce((s,p)=>s+(Number(dec25[p.f])||0),0);
+const newFollowers = platforms.every(p=>dec26[p.f]!=null)
+? platforms.reduce((s,p)=>s+Number(dec26[p.f]),0) : null;
+const oldViews = platforms.reduce((s,p)=>s+(Number(dec25[p.v])||0),0);
+const newViews = platforms.every(p=>dec26[p.v]!=null)
+? platforms.reduce((s,p)=>s+Number(dec26[p.v]),0) : null;
+document.getElementById("growthTotals").innerHTML = `
+<div class="growth-label">COMBINED FOLLOWERS</div>
+<strong>${full(oldFollowers)} → ${full(newFollowers)}</strong>
+<div class="growth-change">${growth(oldFollowers,newFollowers).text}</div>
+<div class="growth-divider"></div>
+<div class="growth-label">COMBINED DECEMBER VIEWS</div>
+<strong>${full(oldViews)} → ${full(newViews)}</strong>
+<div class="growth-change">${growth(oldViews,newViews).text}</div>`;
 }
 
 function renderEditor(){
 document.getElementById('dataRows').innerHTML = data.map((d,i)=>`
-<tr>
-<td>${d.m}</td>
+<tr><td>${d.m}</td>
 ${['iv','fv','tv','ig','fb','tt'].map(k=>`
-<td>
-<input type="number" min="0" step="1"
-aria-label="${d.m} ${k}"
-value="${d[k]??''}"
-placeholder="—"
-onchange="updateValue(${i},'${k}',this.value)">
-</td>
-`).join('')}
-</tr>
-`).join('');
+<td><input type="number" min="0" step="1" aria-label="${d.m} ${k}" value="${d[k]??''}" placeholder="—" onchange="updateValue(${i},'${k}',this.value)"></td>`).join('')}
+</tr>`).join('');
 }
-
 function updateValue(i,k,v){
 data[i][k] = v.trim()==='' ? null : Number(v);
 saveData();
 render();
 }
-
 function downloadData(){
 const blob = new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
 const a = document.createElement('a');
@@ -390,13 +332,11 @@ a.download = 'KM-Social-Media-Data-Backup.json';
 a.click();
 URL.revokeObjectURL(a.href);
 }
-
 document.getElementById('monthSlider').addEventListener('input',e=>{
 const list = months();
 selectedIndex = list[Number(e.target.value)].i;
 render();
 });
-
 renderEditor();
 render();
 </script>
